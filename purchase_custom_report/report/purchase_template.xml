@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="template_purchase_order_custom">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="base_custom_report.custom_external_layout">
+                    
+                    <style type="text/css">
+                        .po-content-table { width:100%; border-collapse:collapse; margin-top:10px; }
+                        .po-content-table th { padding:5px; border:1px solid #000; text-align:left; background-color:#f0f0f0; }
+                        .po-content-table td { padding:5px; border:1px solid #000; }
+                        .text-right { text-align:right; }
+                        .text-center { text-align:center; }
+                        .cur-EUR::before { content: "\20AC"; }
+                        .cur-GBP::before { content: "\00A3"; }
+                        .cur-JPY::before { content: "\00A5"; }
+                        .cur-CNY::before { content: "\00A5"; }
+                    </style>
+
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+                        <tr>
+                            <td style="width:50%; font-size:28px !important; font-weight:700;">PURCHASE ORDER</td>
+                            <td style="width:50%; text-align:right;">
+                                <div style="margin-left: auto; width: 250px;">
+                                    <span t-field="doc.name" t-options="{'widget': 'barcode', 'symbology': 'Code128', 'width': 600, 'height': 100, 'img_style': 'width:100%; height:40px;'}"/>
+                                </div>
+                                <div style="font-size: 12px; letter-spacing: 2px; font-family: monospace; font-weight: bold; margin-top: 4px;">
+                                    *PO-<span t-esc="doc.name"/>*
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+                        <tr>
+                            <td style="width:50%; vertical-align:top; padding-right:8px;">
+                                <div style="font-weight:700; margin-bottom:4px;">Shipping Address:</div>
+                                <t t-set="ship_partner" t-value="doc.picking_type_id.warehouse_id.partner_id or doc.company_id.partner_id"/>
+                                <div><strong t-esc="(ship_partner.name or '').upper()"/></div>
+                                <div><span t-esc="ship_partner.street"/></div>
+                                <div><span t-esc="ship_partner.city"/> <t t-if="ship_partner.zip">(<span t-esc="ship_partner.zip"/>)</t></div>
+                            </td>
+                            <td style="width:50%; vertical-align:top; padding-left:8px;">
+                                <div style="font-weight:700; margin-bottom:4px;">Vendor:</div>
+                                <div><strong t-esc="(doc.partner_id.name or '').upper()"/></div>
+                                <div><span t-esc="doc.partner_id.street"/></div>
+                                <div><span t-esc="doc.partner_id.city"/> <t t-if="doc.partner_id.zip">(<span t-esc="doc.partner_id.zip"/>)</t></div>
+                                <div style="margin-top:4px;"><strong>Order Date:</strong> <span t-field="doc.date_order" t-options='{"widget":"date","format":"dd/MM/yyyy"}'/></div>
+                                <div><strong>Payment Term:</strong> <span t-field="doc.payment_term_id"/></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table class="po-content-table">
+                        <thead>
+                            <tr>
+                                <th style="width:5%; text-align:center;">No</th>
+                                <th style="width:15%;">Kode</th>
+                                <th>Description</th>
+                                <th style="width:10%;" class="text-right">Qty</th>
+                                <th style="width:10%;">UoM</th>
+                                <th style="width:15%;" class="text-right">Unit Price</th>
+                                <th style="width:15%;" class="text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="line_no" t-value="0"/>
+                            <t t-foreach="doc.order_line.filtered(lambda l: not l.display_type)" t-as="line">
+                                <t t-set="line_no" t-value="line_no + 1"/>
+                                <tr>
+                                    <td class="text-center"><span t-esc="line_no"/></td>
+                                    <td><span t-field="line.product_id.default_code"/></td>
+                                    <td><span t-field="line.product_id.name"/></td>
+                                    <td class="text-right"><span t-field="line.product_qty"/></td>
+                                    <td><span t-field="line.product_uom.name"/></td>
+                                    <td class="text-right">
+                                        <span t-esc="doc.currency_id.symbol" style="margin-right:4px;"/>
+                                        <span t-field="line.price_unit" t-options='{"widget": "float", "precision": 2}'/>
+                                    </td>
+                                    <td class="text-right">
+                                        <span t-esc="doc.currency_id.symbol" style="margin-right:4px;"/>
+                                        <span t-field="line.price_subtotal" t-options='{"widget": "float", "precision": 2}'/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; margin-top:10px;">
+                        <tr>
+                            <td style="width:60%;"></td>
+                            <td style="width:40%;">
+                                <table style="width:100%;">
+                                    <tr>
+                                        <td style="padding:4px; font-weight:bold;">Subtotal</td>
+                                        <td class="text-right"><span t-field="doc.amount_untaxed"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding:4px; font-weight:bold;">Taxes</td>
+                                        <td class="text-right"><span t-field="doc.amount_tax"/></td>
+                                    </tr>
+                                    <tr style="border-top:1px solid #000;">
+                                        <td style="padding:4px; font-weight:bold;">Total</td>
+                                        <td class="text-right" style="font-weight:bold;"><span t-field="doc.amount_total"/></td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <t t-set="signature_data" t-value="doc._get_tier_signature_data()"/>
+                    <t t-call="base_custom_report_tier_validation.dynamic_signature_block"/>
+
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
